@@ -1,24 +1,7 @@
+# ex.12.2
 import pygame
 import sys
-import time
-
-
-speed = 0
-accel = 1
-
-while speed < 100:
-    if accel < 5:
-        accel += 1
-    if speed <= 30:
-        speed += accel
-    if 60 >= speed > 30:
-        speed += accel + accel
-    if 100 >= speed > 60:
-        speed += accel + accel + accel
-    time.sleep(0.1)
-    print(f'{speed} {accel}')
-        # Прибавляем шаг, но не позволяем превысить max_speed
-    speed = min(speed + step, max_speed)
+from pygame.sprite import Sprite
 
 class Airship:
     """Описание и управление самолетом"""
@@ -27,58 +10,53 @@ class Airship:
         """Инициализация атрибутов самолета"""
         self.screen = sky.screen
         self.screen_rect = sky.screen.get_rect()
-
-        # Сохраняем оригинал картинки, чтобы качество не портилось при вращении
-        self.raw_image = pygame.image.load('Tu2.png').convert_alpha() # Конвертируем альфа канал?
-        # Обрезаем лишнюю прозрачность вокруг самолёта:
-        self.orig_image = self.raw_image.subsurface(self.raw_image.get_bounding_rect()).copy()
-        self.angle = -90
-        self.rotation_speed = 3
-        self.speed = 0
-        self.flag_speed = False
-
-        # Сразу поворачиваем в начальное положение и выставляем центр
-        self.image = pygame.transform.rotate(self.orig_image, self.angle)
-        self.rect = self.image.get_rect(midleft = self.screen_rect.midleft)
-
-        # Маска для точных столкновений по контуру самолёта
-        self.airship_mask = pygame.mask.from_surface(self.image)
-
-        # Точные координаты центра (для плавного движения)
-        self.pos = pygame.math.Vector2(self.rect.center)
+        self.origin_image = pygame.image.load('Tu2.png')
+        self.image = pygame.transform.rotate(self.origin_image, -90)
+        self.rect = self.image.get_rect()
 
 
-        self.flag_right = False
-        self.flag_left = False
+        self.rect.midleft = self.screen_rect.midleft
+        # self.flag_right = False
+        # self.flag_left = False
+        self.flag_up = False
+        self.flag_down = False  
 
-
-        
-                
-    
     def blit_ship(self):
         self.screen.blit(self.image, self.rect)
 
     def moved(self):
+        # ex.12.4
+        # if self.flag_right == True:
+        #     self.rect.x += 1
+        # if self.flag_left == True:
+        #     self.rect.x -= 1
+        if self.flag_up == True and self.rect.top > 0:
+            self.rect.y -= 1
+        if self.flag_down == True and self.rect.bottom < self.screen_rect.bottom:
+            self.rect.y += 1
 
-        if self.flag_right == True:
-            self.angle += 1
-        if self.flag_left == True:
-            self.angle -= 1
+class Bullet(Sprite):
+    """Управляет пулями самолета"""
+    
+    def __init__(self, sky):
+        """Инициализация атрибутов пули (в текущей позиции корабля)"""
+        super().__init__()
+        self.screen = sky.screen
+        self.color = 35, 35, 35
+        self.rect = pygame.Rect(0, 0, 15, 3)
+        self.rect.midright = sky.airship.rect.midright
+        self.x = float(self.rect.x)
 
-        # 2. Вычисляем вектор, куда сейчас смотрит нос самолёта
-        # (0, -1) — это направление "вверх" на исходной картинке Tu2.png.
-        # Знак минус перед self.angle нужен, так как в Vector2 угол считается по часовой стрелке,
-        # а в pygame.transform.rotate — против часовой.
-        direction = pygame.math.Vector2(0, -1).rotate(-self.angle)
+    def update(self):
+        """Перемещает снаряд по горизонтали"""
+        self.x += 2.0
+        self.rect.x = self.x
 
-        self.pos += direction * self.speed
-        
-        # 1. Поворачиваем ОРИГИНАЛ
-        self.image = pygame.transform.rotate(self.orig_image, self.angle)
-         # 2. Пересчитываем rect с привязкой к текущему центру
-        self.rect = self.image.get_rect(center=self.pos)
-        # 3. Обновляем маску под новый угол
-        self.airship_mask = pygame.mask.from_surface(self.image)
+    def draw_bullet(self):
+        """Выводит снаряд на экран"""
+        pygame.draw.rect(self.screen, self.color, self.rect) 
+
+
 
 class Sky:
     """Выводит лазурное небо"""
@@ -91,6 +69,8 @@ class Sky:
         pygame.display.set_caption('Sky')
         self.clock = pygame.time.Clock()
         self.airship = Airship(self)
+        self.bullets = pygame.sprite.Group()
+
 
     def run_game(self):
         """Запускает основной цикл игры"""
@@ -100,37 +80,48 @@ class Sky:
                     sys.exit()
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_UP:
-                        self.airship.speed += 1
+                        self.airship.flag_up = True
                     if event.key == pygame.K_DOWN:
-                        self.airship.speed -= 1
-                    if event.key == pygame.K_LEFT:
-                        self.airship.flag_left = True
-                    if event.key == pygame.K_RIGHT:
-                        self.airship.flag_right = True
-                    if event.key == pygame.K_SPACE:
-                        if self.airship.flag_speed == False:
-                            self.airship.flag_speed = True
-                        elif self.airship.flag_speed == True:
-                            self.airship.flag_speed = False
-                    print(self.airship.flag_speed)
+                        self.airship.flag_down = True
+                    # if event.key == pygame.K_LEFT:
+                    #     self.airship.flag_left = True
+                    # if event.key == pygame.K_RIGHT:
+                    #     self.airship.flag_right = True
                     print(pygame.key.name(event.key)) # ex.12.5 с доработкой
-                    print(self.airship.speed)
+                    if event.key == pygame.K_SPACE:
+                        self._fire_bullet()
                 elif event.type == pygame.KEYUP:
-                    # if event.key == pygame.K_UP:
-                    #     self.airship.flag_up = False
-                    # if event.key == pygame.K_DOWN:
-                    #     self.airship.flag_down = False
-                    if event.key == pygame.K_LEFT:
-                        self.airship.flag_left = False
-                    if event.key == pygame.K_RIGHT:
-                        self.airship.flag_right = False
-                    # print(event.key) # ex.12.5
+                    if event.key == pygame.K_UP:
+                        self.airship.flag_up = False
+                    if event.key == pygame.K_DOWN:
+                        self.airship.flag_down = False
+                    # if event.key == pygame.K_LEFT:
+                    #     self.airship.flag_left = False
+                    # if event.key == pygame.K_RIGHT:
+                    #     self.airship.flag_right = False
+                    # # print(event.key) # ex.12.5
+        
+                
 
             self.airship.moved()
+            self.bullets.update()
             pygame.display.flip()
             self.screen.fill(self.bg_color)
+            for bullet in self.bullets.sprites():
+                bullet.draw_bullet()
+            for bullet in self.bullets.copy():
+                if bullet.rect.left >= 800:
+                    self.bullets.remove(bullet)            
             self.airship.blit_ship()
             self.clock.tick(60)
+            print(len(self.bullets))
+
+
+    def _fire_bullet(self):
+        """Создает новый снаряд и добавляет его в группу bullets."""
+        new_bullet = Bullet(self)
+        self.bullets.add(new_bullet)
+        
 
 if __name__ == '__main__':
     sk = Sky()
