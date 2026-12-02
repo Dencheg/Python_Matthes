@@ -12,7 +12,7 @@ class Star(Sprite):
         self.screen = sf_self.screen
 
         # загрузка изображения и получение квадрата
-        self.image = pygame.image.load('onestar.png')
+        self.image = pygame.image.load('onestar1.png')
         self.rect = self.image.get_rect()
 
         # координаты появления звезды
@@ -35,12 +35,12 @@ class Star_Field:
             (self.screen_width, self.screen_height))
         pygame.display.set_caption('Star Field')
         self.stars_group = pygame.sprite.Group()
+        self._create_field()
 
     def run_game(self):
         """Запускает основной цикл"""
         while True:
             self._check_event()
-            self._create_field()
             self._update_screen()
             self.clock.tick(60)
 
@@ -58,23 +58,27 @@ class Star_Field:
         while current_y < (self.screen_height - 3 * star_height):
             while current_x < (self.screen_width - 2 * star_width):
                 self._create_star(current_x, current_y)
-                current_x += star_width
+                current_x += star_width + 15
             current_x = star_width
-            current_y += star_height 
+            current_y += star_height + 15
     
     def _create_star(self, x_pos, y_pos):
         """Создание звезды"""
         new_star = Star(self)
-        new_star.x = x_pos
+        r_x = randint(-10, 10)
+        r_y = randint(-10, 10)
+        x_pos = x_pos + r_x
+        y_pos = y_pos + r_y
+        new_star.x = x_pos 
         new_star.rect.x = x_pos
         new_star.rect.y = y_pos
         self.stars_group.add(new_star)
 
     def _update_screen(self):
         """Обновляет экран"""
-        self.stars_group.draw(self.screen)
         # При каждом проходе цикла перерисовается экран
         self.screen.fill(self.backg_color)
+        self.stars_group.draw(self.screen)
         pygame.display.flip()
 
 if __name__ == '__main__':

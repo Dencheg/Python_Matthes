@@ -27,6 +27,7 @@ class AlienInvasion:
         self.ship = Ship(self)
         self.bullets = pygame.sprite.Group()
         self.aliens = pygame.sprite.Group()
+        self._create_fleet()
 
     def run_game(self):
         """Запускает основной цикл игры"""
@@ -34,7 +35,7 @@ class AlienInvasion:
             self._check_event()
             self.ship.update()
             self._update_bullets()
-            self._create_fleet()
+
             self._update_screen()
             self.clock.tick(60)
 
