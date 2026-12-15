@@ -117,7 +117,19 @@ class AlienInvasion:
             if bullet.rect.bottom <= 0:
                 self.bullets.remove(bullet)
             # print(len(self.bullets))
+        self._chek_bullet_alian_collision()
 
+    def _chek_bullet_alian_collision(self):
+        """Обрабатывает коллиззии снарядов с пришельцами"""
+        # Проверка попадания в пришельца
+        # При обнаружении попдания удалить снаряд и пришельца
+        collisions = pygame.sprite.groupcollide(self.bullets, self.aliens, 
+                                               True, True)
+        if not self.aliens:
+            # Уничтожение существующих снарядов и создание нового флота.
+            self.bullets.empty()
+            self._create_fleet()
+        
     def _key_down_event(self, event):
         """События нажатие клавиши"""
         if event.key == pygame.K_RIGHT:
